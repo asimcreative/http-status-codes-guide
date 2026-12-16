@@ -27,6 +27,11 @@
       "id": "5xx",
       "name": "5xx Server errors",
       "description": "The server failed to handle a valid request. Often temporary."
+    },
+    {
+      "id": "unofficial",
+      "name": "Unofficial codes",
+      "description": "Not in the IANA registry, but common in logs and error pages: Laravel's 419, nginx's 444 and 499, and Cloudflare's 52x codes."
     }
   ],
   "entries": [
@@ -1904,6 +1909,275 @@
         "wifi",
         "hotspot",
         "network login"
+      ]
+    },
+    {
+      "id": "419",
+      "code": 419,
+      "phrase": "Page Expired",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "Laravel",
+      "summary": "Laravel's code for a failed CSRF check: the form's token is missing or no longer matches the session.",
+      "when": [
+        "The session expired (default `SESSION_LIFETIME` is 120 minutes) and the user submits an old form.",
+        "A form without `@csrf`, a JavaScript request without the `X-CSRF-TOKEN` or `X-XSRF-TOKEN` header, or a session cookie that is not sent (wrong domain, `Secure` cookie over `http`)."
+      ],
+      "example": "POST /profile HTTP/1.1\nHost: example.com\nAccept: application/json\nX-Requested-With: XMLHttpRequest\n\nHTTP/1.1 419 unknown status\nContent-Type: application/json\n\n{\n  \"message\": \"CSRF token mismatch.\"\n}",
+      "rest": [
+        "Not an IANA code. Symfony, and so Laravel, has no reason phrase for it and sends `419 unknown status` over HTTP/1.1 (HTTP/2 drops reason phrases anyway).",
+        "Token-authenticated APIs (`routes/api.php` with Sanctum tokens) do not use CSRF at all, so they never see `419`."
+      ],
+      "laravel": [
+        "`TokenMismatchException` is turned into a `419` HTTP exception with \"CSRF token mismatch.\". Browser requests get the \"Page Expired\" error page Laravel ships.",
+        "Exclude incoming webhooks from CSRF checks in `bootstrap/app.php`: `$middleware->validateCsrfTokens(except: ['stripe/*']);`",
+        "SPAs using Sanctum cookie auth must call `GET /sanctum/csrf-cookie` first so the `XSRF-TOKEN` cookie exists."
+      ],
+      "laravelCode": "<form method=\"POST\" action=\"/profile\">\n    @csrf\n    @method('PUT')\n    ...\n</form>",
+      "laravelLang": "html",
+      "tags": [
+        "csrf",
+        "page expired",
+        "token mismatch",
+        "session expired",
+        "xsrf",
+        "sanctum",
+        "laravel"
+      ]
+    },
+    {
+      "id": "444",
+      "code": 444,
+      "phrase": "No Response",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "nginx",
+      "summary": "nginx-only: close the connection without sending anything. It only appears in nginx's access log.",
+      "when": [
+        "Dropping requests for unknown hosts, scanners and abusive bots without spending bytes on a reply."
+      ],
+      "example": "# nginx: drop requests that do not match a known server_name\nserver {\n    listen 80 default_server;\n    server_name _;\n    return 444;\n}\n\n# the client sees no HTTP response at all:\n# curl: (52) Empty reply from server",
+      "exampleLang": "nginx",
+      "rest": [
+        "Clients never receive a `444` status; they get a closed connection."
+      ],
+      "laravel": [
+        "Configured in nginx, not Laravel."
+      ],
+      "tags": [
+        "nginx",
+        "drop connection",
+        "bots",
+        "default server",
+        "empty reply"
+      ]
+    },
+    {
+      "id": "499",
+      "code": 499,
+      "phrase": "Client Closed Request",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "nginx",
+      "summary": "nginx-only log code: the client closed the connection before nginx could send the response.",
+      "when": [
+        "Users who navigate away or cancel, mobile clients losing signal, and client or load balancer timeouts shorter than your response time."
+      ],
+      "example": "203.0.113.7 - - [16/Dec/2026:10:15:02 +0000] \"GET /api/report HTTP/1.1\" 499 0 \"-\" \"curl/8.5.0\"",
+      "exampleLang": "text",
+      "rest": [
+        "A spike of `499`s on one endpoint usually means it is too slow for its callers' timeouts.",
+        "Clients never receive it: it is written to the access log only."
+      ],
+      "laravel": [
+        "By default PHP keeps running after the client disconnects until it tries to send output, so slow work can still finish. Move long tasks to queues.",
+        "`fastcgi_ignore_client_abort on;` in nginx keeps the FastCGI request running even when the client goes away."
+      ],
+      "tags": [
+        "nginx",
+        "client disconnect",
+        "cancelled",
+        "timeout",
+        "access log"
+      ]
+    },
+    {
+      "id": "520",
+      "code": 520,
+      "phrase": "Web Server Returned an Unknown Error",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "Cloudflare",
+      "summary": "Cloudflare-only: the origin sent something Cloudflare could not use, such as an empty reply, a reset connection or headers that are too large.",
+      "when": [
+        "The origin crashed mid-response, closed the connection, or sent oversized headers (often big cookies)."
+      ],
+      "example": "HTTP/2 520\nserver: cloudflare\ncf-ray: 8c2f1a9b7d3e4f50-AMS\ncontent-type: text/html",
+      "rest": [
+        "Check the origin's error logs at the time of the `cf-ray` id."
+      ],
+      "laravel": [
+        "Look for PHP fatal errors or FPM worker crashes in the origin logs."
+      ],
+      "tags": [
+        "cloudflare",
+        "origin error",
+        "empty response",
+        "connection reset"
+      ]
+    },
+    {
+      "id": "521",
+      "code": 521,
+      "phrase": "Web Server Is Down",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "Cloudflare",
+      "summary": "Cloudflare-only: the origin refused the connection.",
+      "when": [
+        "The web server is stopped, or a firewall blocks Cloudflare's IP ranges."
+      ],
+      "example": "HTTP/2 521\nserver: cloudflare\ncontent-type: text/html",
+      "rest": [
+        "Check that nginx or Apache is running and that the firewall allows Cloudflare's IPs on ports 80/443."
+      ],
+      "laravel": [
+        "Not related to Laravel code: the web server itself is not accepting connections."
+      ],
+      "tags": [
+        "cloudflare",
+        "origin down",
+        "connection refused",
+        "firewall"
+      ]
+    },
+    {
+      "id": "522",
+      "code": 522,
+      "phrase": "Connection Timed Out",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "Cloudflare",
+      "summary": "Cloudflare-only: Cloudflare could not establish a TCP connection to the origin in time.",
+      "when": [
+        "The origin is overloaded, a firewall silently drops Cloudflare's packets, or the DNS record points to the wrong IP."
+      ],
+      "example": "HTTP/2 522\nserver: cloudflare\ncontent-type: text/html",
+      "rest": [
+        "Different from `524`: here the connection never opened; with `524` it opened but no response came."
+      ],
+      "laravel": [
+        "Not related to Laravel code. Check server load and firewall rules."
+      ],
+      "tags": [
+        "cloudflare",
+        "tcp timeout",
+        "firewall",
+        "origin unreachable"
+      ]
+    },
+    {
+      "id": "523",
+      "code": 523,
+      "phrase": "Origin Is Unreachable",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "Cloudflare",
+      "summary": "Cloudflare-only: Cloudflare cannot reach the origin at all, usually a DNS or routing problem.",
+      "when": [
+        "The origin IP in the DNS record changed or is wrong, or there is a network routing issue."
+      ],
+      "example": "HTTP/2 523\nserver: cloudflare\ncontent-type: text/html",
+      "rest": [
+        "Check the A/AAAA records in the Cloudflare dashboard."
+      ],
+      "laravel": [
+        "Not related to Laravel code."
+      ],
+      "tags": [
+        "cloudflare",
+        "dns",
+        "routing",
+        "origin unreachable"
+      ]
+    },
+    {
+      "id": "524",
+      "code": 524,
+      "phrase": "A Timeout Occurred",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "Cloudflare",
+      "summary": "Cloudflare-only: the connection to the origin worked, but no HTTP response arrived within Cloudflare's timeout (100 seconds by default).",
+      "when": [
+        "Long reports, imports or exports run inside a web request."
+      ],
+      "example": "HTTP/2 524\nserver: cloudflare\ncontent-type: text/html",
+      "rest": [
+        "Move the slow work to a background job and return `202 Accepted` with a status URL."
+      ],
+      "laravel": [
+        "Dispatch a queued job instead of doing the work in the controller. The PHP script may keep running after Cloudflare gives up, so the work can still finish (or run twice if the user retries)."
+      ],
+      "tags": [
+        "cloudflare",
+        "timeout",
+        "slow request",
+        "100 seconds",
+        "queue"
+      ]
+    },
+    {
+      "id": "525",
+      "code": 525,
+      "phrase": "SSL Handshake Failed",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "Cloudflare",
+      "summary": "Cloudflare-only: the TLS handshake between Cloudflare and the origin failed.",
+      "when": [
+        "SSL mode is Full or Full (strict) but the origin has no certificate on port 443, does not support SNI, or shares no cipher suite with Cloudflare."
+      ],
+      "example": "HTTP/2 525\nserver: cloudflare\ncontent-type: text/html",
+      "rest": [
+        "Install a certificate on the origin (a Cloudflare Origin CA certificate works) and check that port 443 serves it."
+      ],
+      "laravel": [
+        "Not related to Laravel code: fix the web server's TLS configuration."
+      ],
+      "tags": [
+        "cloudflare",
+        "ssl",
+        "tls",
+        "handshake",
+        "certificate"
+      ]
+    },
+    {
+      "id": "526",
+      "code": 526,
+      "phrase": "Invalid SSL Certificate",
+      "category": "unofficial",
+      "status": "unofficial",
+      "spec": "Cloudflare",
+      "summary": "Cloudflare-only: with SSL mode Full (strict), the origin's certificate is not valid: expired, self-signed or for another hostname.",
+      "when": [
+        "An expired Let's Encrypt certificate on the origin, or a self-signed one with Full (strict)."
+      ],
+      "example": "HTTP/2 526\nserver: cloudflare\ncontent-type: text/html",
+      "rest": [
+        "Renew the certificate, or use a Cloudflare Origin CA certificate, which Full (strict) accepts."
+      ],
+      "laravel": [
+        "Not related to Laravel code."
+      ],
+      "tags": [
+        "cloudflare",
+        "ssl",
+        "tls",
+        "certificate",
+        "expired",
+        "full strict"
       ]
     }
   ]
