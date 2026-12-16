@@ -56,6 +56,15 @@ test('every registered code from 100 to 511 is covered', () => {
   assert.deepEqual([...registered].sort(), [...IANA].sort(), 'non-registered code not marked unofficial');
 });
 
+test('the description states the real number of codes instead of claiming every code', () => {
+  const unofficial = data.entries.filter((e) => e.status === 'unofficial').length;
+  const registered = data.entries.length - unofficial;
+  assert.doesNotMatch(data.description, /\bevery\b/i);
+  assert.match(data.description, new RegExp(`^${data.entries.length} HTTP status codes`));
+  assert.match(data.description, new RegExp(`the ${registered} in the IANA registry`));
+  assert.match(data.description, new RegExp(`${unofficial} common unofficial`));
+});
+
 test('standard codes sit in their class, unofficial ones in their own section', () => {
   for (const e of data.entries) {
     if (e.status === 'unofficial') assert.equal(e.category, 'unofficial', e.id);

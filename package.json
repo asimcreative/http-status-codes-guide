@@ -1,11 +1,11 @@
 {
   "name": "http-status-codes-guide",
-  "version": "1.0.0",
-  "description": "Searchable guide to every standard HTTP status code: meaning, when to use it, example responses, REST API advice and Laravel exception mappings.",
+  "version": "1.0.1",
+  "description": "Searchable guide to 73 HTTP status codes (the IANA-registered 100 to 511 plus common unofficial ones): meaning, when to use it, example responses, REST API advice and Laravel exception mappings.",
   "type": "module",
   "private": true,
   "author": "Muhammad Asim Saleem (https://www.asimsaleem.dev)",
-  "license": "MIT",
+  "license": "(MIT AND CC-BY-4.0)",
   "homepage": "https://asimcreative.github.io/http-status-codes-guide/",
   "repository": {
     "type": "git",
