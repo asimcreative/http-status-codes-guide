@@ -22,6 +22,11 @@
       "id": "4xx",
       "name": "4xx Client errors",
       "description": "The request is wrong or not allowed. Retrying it unchanged will fail again."
+    },
+    {
+      "id": "5xx",
+      "name": "5xx Server errors",
+      "description": "The server failed to handle a valid request. Often temporary."
     }
   ],
   "entries": [
@@ -1589,6 +1594,316 @@
         "takedown",
         "dmca",
         "blocked-by"
+      ]
+    },
+    {
+      "id": "500",
+      "code": 500,
+      "phrase": "Internal Server Error",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.6.1",
+      "summary": "Something unexpected broke on the server. The generic \"it's our fault\" error.",
+      "when": [
+        "Unhandled exceptions, fatal errors, bugs.",
+        "Never for things the client did wrong: those are `4xx`."
+      ],
+      "example": "HTTP/1.1 500 Internal Server Error\nContent-Type: application/json\n\n{\n  \"message\": \"Server Error\"\n}",
+      "rest": [
+        "Do not leak stack traces, SQL or file paths in production. Log them with a request id and return that id so support can find the log line.",
+        "Monitor the rate of `5xx` responses; clients should treat them as possibly retryable with backoff."
+      ],
+      "laravel": [
+        "Any exception that is not an HTTP exception ends up as `500`. With `APP_DEBUG=false` the JSON body is `{\"message\": \"Server Error\"}` as in the example; with `APP_DEBUG=true` it adds the exception class, file, line and trace, so never enable debug in production.",
+        "Laravel ships a default `500` error page. Publish the error views with `php artisan vendor:publish --tag=laravel-errors` to change them.",
+        "Tests: `$response->assertInternalServerError()` or `assertServerError()` for any `5xx`."
+      ],
+      "symfony": "HTTP_INTERNAL_SERVER_ERROR",
+      "tags": [
+        "server error",
+        "exception",
+        "crash",
+        "bug",
+        "app_debug",
+        "error page"
+      ]
+    },
+    {
+      "id": "501",
+      "code": 501,
+      "phrase": "Not Implemented",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.6.2",
+      "summary": "The server does not support the functionality needed, typically an HTTP method it does not recognise at all.",
+      "when": [
+        "A request uses a method the server does not implement for any resource.",
+        "If the method is known but not allowed on this URL, use `405`."
+      ],
+      "example": "PURGE /cache/home HTTP/1.1\nHost: example.com\n\nHTTP/1.1 501 Not Implemented",
+      "rest": [
+        "Some APIs use it for endpoints that are planned but not built yet. It is cacheable by default, so be careful with that."
+      ],
+      "laravel": [
+        "Not thrown by Laravel. `abort(501)` if you need it."
+      ],
+      "symfony": "HTTP_NOT_IMPLEMENTED",
+      "tags": [
+        "not implemented",
+        "method",
+        "unsupported"
+      ]
+    },
+    {
+      "id": "502",
+      "code": 502,
+      "phrase": "Bad Gateway",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.6.3",
+      "summary": "A gateway or proxy got an invalid response, or none at all, from the server behind it.",
+      "when": [
+        "Sent by proxies, load balancers and CDNs, not by your application.",
+        "The upstream crashed, closed the connection, or answered with something that is not HTTP."
+      ],
+      "example": "HTTP/1.1 502 Bad Gateway\nServer: nginx\nContent-Type: text/html\n\n<center><h1>502 Bad Gateway</h1></center>",
+      "rest": [
+        "Usually safe to retry idempotent requests after a short delay."
+      ],
+      "laravel": [
+        "With nginx and PHP-FPM, a `502` means nginx could not talk to PHP-FPM: the service is stopped, the socket path or port is wrong, or the worker crashed (look for \"connect() failed\" or \"upstream prematurely closed connection\" in the nginx error log)."
+      ],
+      "symfony": "HTTP_BAD_GATEWAY",
+      "tags": [
+        "gateway",
+        "proxy",
+        "nginx",
+        "php-fpm",
+        "load balancer",
+        "upstream"
+      ]
+    },
+    {
+      "id": "503",
+      "code": 503,
+      "phrase": "Service Unavailable",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.6.4",
+      "summary": "The server cannot handle the request right now because of maintenance or overload. It should work later.",
+      "when": [
+        "Planned maintenance, deploys, a dependency that is down, too much load.",
+        "Add `Retry-After` (seconds or a date) when you know roughly how long."
+      ],
+      "example": "HTTP/1.1 503 Service Unavailable\nRetry-After: 600\nContent-Type: application/json\n\n{\n  \"message\": \"Down for maintenance. Back in about 10 minutes.\"\n}",
+      "rest": [
+        "Search engines treat a short `503` as temporary and come back, which makes it the right code for maintenance pages. A `200` maintenance page can get indexed.",
+        "Health checks should return `503` when the instance cannot serve traffic, so the load balancer takes it out."
+      ],
+      "laravel": [
+        "`php artisan down` answers every request with `503` (change it with `--status`). `--retry=600` adds the `Retry-After` header, `--secret` lets you bypass maintenance mode, and `php artisan up` ends it.",
+        "Laravel ships a default `503` error page. Tests: `$response->assertServiceUnavailable()`."
+      ],
+      "laravelCode": "php artisan down --retry=600 --secret=\"let-me-in\"\n# https://example.com/let-me-in sets a bypass cookie\nphp artisan up",
+      "laravelLang": "bash",
+      "symfony": "HTTP_SERVICE_UNAVAILABLE",
+      "tags": [
+        "maintenance",
+        "artisan down",
+        "overload",
+        "retry-after",
+        "health check",
+        "deploy"
+      ]
+    },
+    {
+      "id": "504",
+      "code": 504,
+      "phrase": "Gateway Timeout",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.6.5",
+      "summary": "A gateway or proxy did not get a response from the server behind it in time.",
+      "when": [
+        "Sent by proxies and load balancers when the application is too slow.",
+        "Fix the slow part (a query, an external API call) or move it to a queue and return `202`."
+      ],
+      "example": "HTTP/1.1 504 Gateway Time-out\nServer: nginx\nContent-Type: text/html",
+      "rest": [
+        "The work may still finish on the server after the proxy gave up, so retrying a non-idempotent request can do it twice. Use idempotency keys for payments and orders."
+      ],
+      "laravel": [
+        "With nginx and PHP-FPM, `fastcgi_read_timeout` (60s by default) decides when nginx gives up and sends `504`. PHP keeps running until `max_execution_time` or the FPM `request_terminate_timeout` stops it.",
+        "Behind Cloudflare, a slow origin shows up as Cloudflare's own `524` instead."
+      ],
+      "symfony": "HTTP_GATEWAY_TIMEOUT",
+      "tags": [
+        "timeout",
+        "gateway",
+        "proxy",
+        "nginx",
+        "fastcgi_read_timeout",
+        "slow",
+        "php-fpm"
+      ]
+    },
+    {
+      "id": "505",
+      "code": 505,
+      "phrase": "HTTP Version Not Supported",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.6.6",
+      "summary": "The server does not support the major HTTP version used in the request.",
+      "when": [
+        "A client speaks a protocol version the server refuses, for example a malformed or unknown version string."
+      ],
+      "example": "GET / HTTP/3.5\nHost: example.com\n\nHTTP/1.1 505 HTTP Version Not Supported",
+      "rest": [
+        "Handled entirely by the web server."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_VERSION_NOT_SUPPORTED",
+      "tags": [
+        "http version",
+        "protocol"
+      ]
+    },
+    {
+      "id": "506",
+      "code": 506,
+      "phrase": "Variant Also Negotiates",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 2295",
+      "summary": "Server misconfiguration in transparent content negotiation: the chosen variant is itself set up to negotiate, which would loop.",
+      "when": [
+        "Only with the experimental transparent content negotiation of RFC 2295, which is barely used."
+      ],
+      "example": "HTTP/1.1 506 Variant Also Negotiates",
+      "rest": [
+        "You will probably never see it."
+      ],
+      "laravel": [
+        "Not used by Laravel. Symfony's constant carries an `_EXPERIMENTAL` suffix."
+      ],
+      "symfony": "HTTP_VARIANT_ALSO_NEGOTIATES_EXPERIMENTAL",
+      "tags": [
+        "content negotiation",
+        "misconfiguration",
+        "experimental"
+      ]
+    },
+    {
+      "id": "507",
+      "code": 507,
+      "phrase": "Insufficient Storage",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 4918",
+      "summary": "WebDAV: the server cannot store what the request needs, for example the disk or quota is full.",
+      "when": [
+        "A WebDAV `PUT` or `COPY` when there is no space left.",
+        "Some storage APIs use it when an account's quota is exhausted."
+      ],
+      "example": "HTTP/1.1 507 Insufficient Storage\nContent-Type: application/json\n\n{\n  \"message\": \"Your storage quota is full.\"\n}",
+      "rest": [
+        "For a user's quota, a `4xx` (such as `413` or `403` with a clear message) is often more accurate, since the client has to act."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_INSUFFICIENT_STORAGE",
+      "tags": [
+        "webdav",
+        "disk full",
+        "quota",
+        "storage"
+      ]
+    },
+    {
+      "id": "508",
+      "code": 508,
+      "phrase": "Loop Detected",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 5842",
+      "summary": "WebDAV: the server hit an infinite loop while processing a request with `Depth: infinity`.",
+      "when": [
+        "WebDAV bindings that make a collection contain itself."
+      ],
+      "example": "HTTP/1.1 508 Loop Detected",
+      "rest": [
+        "Not for redirect loops: browsers detect those themselves (\"too many redirects\")."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_LOOP_DETECTED",
+      "tags": [
+        "webdav",
+        "loop",
+        "depth infinity"
+      ]
+    },
+    {
+      "id": "510",
+      "code": 510,
+      "phrase": "Not Extended",
+      "category": "5xx",
+      "status": "obsoleted",
+      "spec": "RFC 2774",
+      "summary": "The request needed an HTTP extension (RFC 2774) that it did not declare. Marked obsoleted in the IANA registry.",
+      "when": [
+        "Never. RFC 2774, the HTTP Extension Framework, was moved to Historic status."
+      ],
+      "example": "HTTP/1.1 510 Not Extended",
+      "rest": [
+        "Do not send it."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_NOT_EXTENDED",
+      "tags": [
+        "extension framework",
+        "obsolete",
+        "historic"
+      ]
+    },
+    {
+      "id": "511",
+      "code": 511,
+      "phrase": "Network Authentication Required",
+      "category": "5xx",
+      "status": "standard",
+      "spec": "RFC 6585",
+      "summary": "The network (not the website) needs you to log in first, as with hotel or airport Wi-Fi captive portals.",
+      "when": [
+        "Sent by captive portals that intercept traffic, with a link to their login page.",
+        "Origin servers must not send it."
+      ],
+      "example": "HTTP/1.1 511 Network Authentication Required\nContent-Type: text/html\n\n<html><body>\n  <p>Please <a href=\"https://login.hotel-wifi.example/\">log in</a> to use the network.</p>\n</body></html>",
+      "rest": [
+        "If your API clients see it, they are behind a captive portal, not talking to your server."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_NETWORK_AUTHENTICATION_REQUIRED",
+      "tags": [
+        "captive portal",
+        "wifi",
+        "hotspot",
+        "network login"
       ]
     }
   ]
