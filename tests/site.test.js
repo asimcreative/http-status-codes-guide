@@ -38,3 +38,15 @@ test('all local assets exist and nothing loads from a CDN', () => {
     assert.ok(!/https?:\/\/(?!www\.w3\.org|localhost|www\.rfc-editor\.org\/rfc\/)/.test(readText(file)), `${file} references a remote URL`);
   }
 });
+
+test('the service worker caches every file the page needs', () => {
+  const sw = readText('sw.js');
+  const assets = JSON.parse(sw.match(/const ASSETS = (\[[\s\S]*?\]);/)[1].replace(/'/g, '"').replace(/,\s*\]/, ']'));
+  for (const asset of assets) {
+    if (asset === './') continue;
+    assert.ok(existsSync(join(root, asset)), `sw.js caches a missing file: ${asset}`);
+  }
+  for (const file of ['index.html', 'css/styles.css', 'js/app.js', 'js/search.js', 'js/highlight.js', 'js/entry.js', DATA_URL]) {
+    assert.ok(assets.includes(file), `sw.js does not cache ${file}`);
+  }
+});
