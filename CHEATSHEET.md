@@ -1,6 +1,6 @@
 # HTTP Status Codes Guide
 
-Every standard HTTP status code with what it means, when to use it, an example response, REST API advice and Laravel notes.
+73 HTTP status codes: the 63 in the IANA registry from 100 to 511 (all except the temporary 104) and 10 common unofficial ones, each with what it means, when to use it, an example response, REST API advice and Laravel notes.
 
 Searchable version with instant search, filters and copy buttons: **https://asimcreative.github.io/http-status-codes-guide/**
 

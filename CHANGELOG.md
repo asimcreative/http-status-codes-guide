@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## 1.0.1 - 2026-12-16
+
+### Fixed
+
+- The README, the page, its meta tags, `package.json` and the generated
+  CHEATSHEET.md said "every standard HTTP status code". The guide has 73
+  codes: the 63 in the IANA registry from 100 to 511 (all except the
+  temporary 104) and 10 common unofficial ones. The wording now gives those
+  numbers, and a test keeps the data description in line with the entries.
+- `package.json` licence is now `(MIT AND CC-BY-4.0)`, matching LICENSE (code)
+  and LICENSE-CONTENT (guide content).
+
 ## 1.0.0 - 2026-12-16
 
 ### Added
