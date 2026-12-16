@@ -1,0 +1,429 @@
+{
+  "title": "HTTP Status Codes Guide",
+  "description": "Every standard HTTP status code with what it means, when to use it, an example response, REST API advice and Laravel notes.",
+  "sources": "IANA HTTP Status Code Registry and RFC 9110. Laravel notes checked against the Laravel 13 framework source.",
+  "categories": [
+    {
+      "id": "1xx",
+      "name": "1xx Informational",
+      "description": "Interim responses sent before the final one. They never end a request on their own."
+    },
+    {
+      "id": "2xx",
+      "name": "2xx Success",
+      "description": "The request was received, understood and accepted."
+    }
+  ],
+  "entries": [
+    {
+      "id": "100",
+      "code": 100,
+      "phrase": "Continue",
+      "category": "1xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.2.1",
+      "summary": "Interim response: the request headers look fine, go ahead and send the body.",
+      "when": [
+        "A client sends `Expect: 100-continue` with the headers of a large upload and waits before sending the body.",
+        "The server answers `100 Continue` to accept, or sends a final status such as `413` or `401` straight away so the body is never uploaded."
+      ],
+      "example": "PUT /uploads/video.mp4 HTTP/1.1\nHost: api.example.com\nContent-Type: video/mp4\nContent-Length: 734003200\nExpect: 100-continue\n\nHTTP/1.1 100 Continue\n\n(client now sends the body, then gets the final response)\nHTTP/1.1 201 Created\nLocation: /uploads/video.mp4",
+      "rest": [
+        "You almost never send this yourself: web servers and HTTP libraries handle `Expect: 100-continue`.",
+        "curl adds `Expect: 100-continue` to large uploads on its own. Send `-H 'Expect:'` to turn it off."
+      ],
+      "laravel": [
+        "Handled by the web server (nginx, Apache, Caddy) before PHP runs. There is nothing to do in Laravel code."
+      ],
+      "symfony": "HTTP_CONTINUE",
+      "tags": [
+        "expect",
+        "expect: 100-continue",
+        "upload",
+        "interim",
+        "informational"
+      ]
+    },
+    {
+      "id": "101",
+      "code": 101,
+      "phrase": "Switching Protocols",
+      "category": "1xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.2.2",
+      "summary": "The server agrees to switch the connection to the protocol named in the client's `Upgrade` header, most often WebSocket.",
+      "when": [
+        "Answering a WebSocket handshake (`Upgrade: websocket`).",
+        "Only exists in HTTP/1.1. HTTP/2 and HTTP/3 do not use `101`; WebSockets over HTTP/2 use extended `CONNECT` (RFC 8441) instead."
+      ],
+      "example": "GET /chat HTTP/1.1\nHost: ws.example.com\nConnection: Upgrade\nUpgrade: websocket\nSec-WebSocket-Version: 13\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\n\nHTTP/1.1 101 Switching Protocols\nConnection: Upgrade\nUpgrade: websocket\nSec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=",
+      "rest": [
+        "Behind nginx, a WebSocket only works if the proxy forwards the `Upgrade` and `Connection` headers (`proxy_set_header Upgrade $http_upgrade;`)."
+      ],
+      "laravel": [
+        "A normal PHP-FPM request cannot hold a WebSocket open. Laravel Reverb runs as its own long-running server and answers the `101` handshake."
+      ],
+      "symfony": "HTTP_SWITCHING_PROTOCOLS",
+      "tags": [
+        "websocket",
+        "upgrade",
+        "handshake",
+        "reverb",
+        "informational"
+      ]
+    },
+    {
+      "id": "102",
+      "code": 102,
+      "phrase": "Processing",
+      "category": "1xx",
+      "status": "deprecated",
+      "spec": "RFC 2518",
+      "summary": "WebDAV interim response saying a long request is still being worked on, so the client should not time out.",
+      "when": [
+        "Do not use it in new APIs. It was defined in RFC 2518 and left out of RFC 4918, the WebDAV revision that replaced it, because hardly anything implemented it.",
+        "For long work, return `202 Accepted` with a status URL instead."
+      ],
+      "example": "HTTP/1.1 102 Processing\n\n(later, on the same connection)\nHTTP/1.1 207 Multi-Status\nContent-Type: application/xml; charset=utf-8",
+      "rest": [
+        "Still listed in the IANA registry, but clients and proxies rarely understand it."
+      ],
+      "laravel": [
+        "Nothing in Laravel sends it. Queue the slow work and respond with `202`."
+      ],
+      "symfony": "HTTP_PROCESSING",
+      "tags": [
+        "webdav",
+        "long running",
+        "interim",
+        "informational"
+      ]
+    },
+    {
+      "id": "103",
+      "code": 103,
+      "phrase": "Early Hints",
+      "category": "1xx",
+      "status": "standard",
+      "spec": "RFC 8297",
+      "summary": "Interim response with `Link` headers sent before the final response, so the browser can preload assets or open connections while the server is still working.",
+      "when": [
+        "The page needs a few seconds of server time, and you already know which CSS, fonts or origins it will need.",
+        "Browsers act on `rel=preload` and `rel=preconnect` hints in a `103`. The final response must still carry its own headers."
+      ],
+      "example": "HTTP/1.1 103 Early Hints\nLink: </build/app.css>; rel=preload; as=style\nLink: <https://fonts.example.com>; rel=preconnect\n\nHTTP/1.1 200 OK\nContent-Type: text/html; charset=utf-8\nLink: </build/app.css>; rel=preload; as=style",
+      "rest": [
+        "Pointless for JSON APIs. It helps HTML pages with a slow backend.",
+        "CDNs such as Cloudflare can remember the `Link` headers of your final responses and send a `103` from the edge for you."
+      ],
+      "laravel": [
+        "PHP-FPM cannot send an interim response. Laravel's `AddLinkHeadersForPreloadedAssets` middleware adds `Link` preload headers for Vite assets to the final response, which a CDN can turn into Early Hints."
+      ],
+      "symfony": "HTTP_EARLY_HINTS",
+      "tags": [
+        "preload",
+        "preconnect",
+        "link header",
+        "performance",
+        "cdn",
+        "informational"
+      ]
+    },
+    {
+      "id": "200",
+      "code": 200,
+      "phrase": "OK",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.3.1",
+      "summary": "The request succeeded. The body holds the result.",
+      "when": [
+        "`GET` that returns a resource or a list.",
+        "`PUT`, `PATCH` or `POST` that returns the updated resource or the result of an action.",
+        "Not for errors. A `200` with `{\"error\": ...}` in the body breaks caching, monitoring and every HTTP client's error handling."
+      ],
+      "example": "HTTP/1.1 200 OK\nContent-Type: application/json\nCache-Control: private, max-age=60\n\n{\n  \"id\": 42,\n  \"title\": \"Hello HTTP\",\n  \"status\": \"published\"\n}",
+      "rest": [
+        "An empty list is still `200` with `[]`, not `404`.",
+        "If there is nothing to return, use `204 No Content` instead of `200` with an empty body."
+      ],
+      "laravel": [
+        "The default status: returning an array, a model, a collection, a resource or a view from a route gives `200`.",
+        "HTTP client: `$response->ok()`. Tests: `$response->assertOk()`."
+      ],
+      "symfony": "HTTP_OK",
+      "tags": [
+        "success",
+        "ok",
+        "get",
+        "default"
+      ]
+    },
+    {
+      "id": "201",
+      "code": 201,
+      "phrase": "Created",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.3.2",
+      "summary": "A new resource was created. Point to it with a `Location` header.",
+      "when": [
+        "`POST /posts` that creates a post, or a `PUT` that creates a resource at a new URL.",
+        "Return the created resource in the body (with its new `id`) so the client does not need another request."
+      ],
+      "example": "HTTP/1.1 201 Created\nContent-Type: application/json\nLocation: https://api.example.com/posts/43\n\n{\n  \"id\": 43,\n  \"title\": \"Draft\",\n  \"created_at\": \"2026-12-16T09:30:00Z\"\n}",
+      "rest": [
+        "If creation is queued and not finished yet, use `202 Accepted` instead.",
+        "Creating something that already exists (for example a duplicate email) is `409 Conflict` or `422`, not `201`."
+      ],
+      "laravel": [
+        "Returning a model that was just created (`wasRecentlyCreated` is true) from a route gives `201` automatically, and so does a `JsonResource` that wraps one.",
+        "HTTP client: `$response->created()`. Tests: `$response->assertCreated()`."
+      ],
+      "laravelCode": "public function store(StorePostRequest $request)\n{\n    $post = Post::create($request->validated());\n\n    return response()->json($post, 201)\n        ->header('Location', route('posts.show', $post));\n}",
+      "symfony": "HTTP_CREATED",
+      "tags": [
+        "created",
+        "post",
+        "location header",
+        "insert",
+        "store"
+      ]
+    },
+    {
+      "id": "202",
+      "code": 202,
+      "phrase": "Accepted",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.3.3",
+      "summary": "The request was accepted for processing, but the work is not done yet and may still fail.",
+      "when": [
+        "Starting slow work in the background: exports, video encoding, bulk imports, sending many emails.",
+        "Tell the client where to check progress: a status URL in the body or a `Location` header."
+      ],
+      "example": "HTTP/1.1 202 Accepted\nContent-Type: application/json\nLocation: /exports/8f1c2e\n\n{\n  \"id\": \"8f1c2e\",\n  \"status\": \"queued\",\n  \"status_url\": \"/exports/8f1c2e\"\n}",
+      "rest": [
+        "The status endpoint returns `200` with `queued`, `running`, `done` or `failed`, and a link to the result when it is ready.",
+        "Webhooks are a good alternative to polling for long jobs."
+      ],
+      "laravel": [
+        "Dispatch a queued job and return `response()->json([...], 202)`.",
+        "HTTP client: `$response->accepted()`. Tests: `$response->assertAccepted()`."
+      ],
+      "laravelCode": "public function export(Request $request)\n{\n    $export = Export::create(['user_id' => $request->user()->id, 'status' => 'queued']);\n\n    ExportOrders::dispatch($export);\n\n    return response()->json($export, 202)\n        ->header('Location', route('exports.show', $export));\n}",
+      "symfony": "HTTP_ACCEPTED",
+      "tags": [
+        "async",
+        "queue",
+        "background job",
+        "polling",
+        "long running"
+      ]
+    },
+    {
+      "id": "203",
+      "code": 203,
+      "phrase": "Non-Authoritative Information",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.3.4",
+      "summary": "Success, but a transforming proxy changed the origin server's `200` response.",
+      "when": [
+        "Set by proxies that modify content (for example compressing images or rewriting HTML), so clients know the payload is not the original.",
+        "An origin application has no reason to send it."
+      ],
+      "example": "HTTP/1.1 203 Non-Authoritative Information\nContent-Type: text/html; charset=utf-8\nVia: 1.1 optimizer.example.net",
+      "rest": [
+        "Treat it like `200` in clients. Do not send it from an API."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_NON_AUTHORITATIVE_INFORMATION",
+      "tags": [
+        "proxy",
+        "transformed",
+        "via"
+      ]
+    },
+    {
+      "id": "204",
+      "code": 204,
+      "phrase": "No Content",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.3.5",
+      "summary": "Success, and there is deliberately no body.",
+      "when": [
+        "`DELETE` that worked, or a `PUT`/`PATCH` when you do not return the resource.",
+        "CORS preflight (`OPTIONS`) answers and \"save\" actions that need no data back.",
+        "A `204` can never have a body. Even `null` or `{}` is wrong."
+      ],
+      "example": "DELETE /posts/43 HTTP/1.1\nHost: api.example.com\n\nHTTP/1.1 204 No Content",
+      "rest": [
+        "Clients must not try to parse JSON from a `204`. Many \"Unexpected end of JSON input\" bugs come from calling `response.json()` on one.",
+        "Deleting something that is already gone: `204` (idempotent) or `404` are both defensible; pick one and document it."
+      ],
+      "laravel": [
+        "`return response()->noContent();` sends a `204`.",
+        "Laravel's CORS middleware answers preflight requests with `204`. A successful Precognition request also gets `204` with a `Precognition-Success: true` header.",
+        "Tests: `$response->assertNoContent()`."
+      ],
+      "laravelCode": "public function destroy(Post $post)\n{\n    $this->authorize('delete', $post);\n\n    $post->delete();\n\n    return response()->noContent();\n}",
+      "symfony": "HTTP_NO_CONTENT",
+      "tags": [
+        "delete",
+        "empty body",
+        "cors",
+        "preflight",
+        "options",
+        "no body"
+      ]
+    },
+    {
+      "id": "205",
+      "code": 205,
+      "phrase": "Reset Content",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.3.6",
+      "summary": "Success. The client should reset the view that sent the request, for example clear a form.",
+      "when": [
+        "In theory: after a data-entry form is submitted, so the user can type the next record.",
+        "In practice browsers do nothing special with it, so it is almost never used."
+      ],
+      "example": "HTTP/1.1 205 Reset Content\nContent-Length: 0",
+      "rest": [
+        "Like `204`, it must not have a body. Use `204` or `200` in APIs."
+      ],
+      "laravel": [
+        "Not used by Laravel. `response('', 205)` if you really need it."
+      ],
+      "symfony": "HTTP_RESET_CONTENT",
+      "tags": [
+        "form",
+        "reset",
+        "empty body"
+      ]
+    },
+    {
+      "id": "206",
+      "code": 206,
+      "phrase": "Partial Content",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.3.7",
+      "summary": "The server is sending only the byte range the client asked for with a `Range` header.",
+      "when": [
+        "Video and audio seeking, resuming downloads, download managers that fetch in parallel.",
+        "Advertise support with `Accept-Ranges: bytes` on the full response."
+      ],
+      "example": "GET /files/report.pdf HTTP/1.1\nHost: example.com\nRange: bytes=0-1023\n\nHTTP/1.1 206 Partial Content\nContent-Type: application/pdf\nContent-Range: bytes 0-1023/146515\nContent-Length: 1024",
+      "rest": [
+        "Several ranges in one request come back as one `multipart/byteranges` body.",
+        "A range that starts past the end of the file gets `416 Range Not Satisfiable`."
+      ],
+      "laravel": [
+        "`response()->file()` and `response()->download()` return a Symfony `BinaryFileResponse`, which handles `Range` requests: `206` for a valid range, `416` for an unsatisfiable one."
+      ],
+      "symfony": "HTTP_PARTIAL_CONTENT",
+      "tags": [
+        "range",
+        "content-range",
+        "accept-ranges",
+        "video",
+        "resume download",
+        "streaming"
+      ]
+    },
+    {
+      "id": "207",
+      "code": 207,
+      "phrase": "Multi-Status",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 4918",
+      "summary": "WebDAV response carrying a separate status for each of several resources in an XML body.",
+      "when": [
+        "WebDAV methods such as `PROPFIND` and `PROPPATCH`.",
+        "Some APIs borrow it for batch endpoints where each item can succeed or fail on its own."
+      ],
+      "example": "HTTP/1.1 207 Multi-Status\nContent-Type: application/xml; charset=utf-8\n\n<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<d:multistatus xmlns:d=\"DAV:\">\n  <d:response>\n    <d:href>/files/a.txt</d:href>\n    <d:status>HTTP/1.1 200 OK</d:status>\n  </d:response>\n  <d:response>\n    <d:href>/files/b.txt</d:href>\n    <d:status>HTTP/1.1 423 Locked</d:status>\n  </d:response>\n</d:multistatus>",
+      "rest": [
+        "For JSON batch endpoints, many APIs return `200` with a per-item result list instead, which every client understands. If you use `207`, document the body."
+      ],
+      "laravel": [
+        "Not used by Laravel. `response()->json($results, 207)` for a batch endpoint."
+      ],
+      "symfony": "HTTP_MULTI_STATUS",
+      "tags": [
+        "webdav",
+        "batch",
+        "bulk",
+        "propfind",
+        "xml"
+      ]
+    },
+    {
+      "id": "208",
+      "code": 208,
+      "phrase": "Already Reported",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 5842",
+      "summary": "Used inside a WebDAV `207` body: this resource was already listed earlier in the same response.",
+      "when": [
+        "WebDAV binding extensions, to avoid listing the same resource again when several bindings point to it."
+      ],
+      "example": "<d:response>\n  <d:href>/shared/projects/</d:href>\n  <d:status>HTTP/1.1 208 Already Reported</d:status>\n</d:response>",
+      "rest": [
+        "Not meant for ordinary APIs."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_ALREADY_REPORTED",
+      "tags": [
+        "webdav",
+        "binding",
+        "multistatus"
+      ]
+    },
+    {
+      "id": "226",
+      "code": 226,
+      "phrase": "IM Used",
+      "category": "2xx",
+      "status": "standard",
+      "spec": "RFC 3229",
+      "summary": "The response is the result of instance manipulations (for example a delta against a version the client already has).",
+      "when": [
+        "Delta encoding for HTTP, where the client sends `A-IM` and the server returns only the changes.",
+        "Practically unused on the web today."
+      ],
+      "example": "GET /feed.xml HTTP/1.1\nHost: example.com\nA-IM: feed\nIf-None-Match: \"v12\"\n\nHTTP/1.1 226 IM Used\nIM: feed\nETag: \"v13\"",
+      "rest": [
+        "Not something to design an API around."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_IM_USED",
+      "tags": [
+        "delta encoding",
+        "a-im",
+        "instance manipulation"
+      ]
+    }
+  ]
+}
