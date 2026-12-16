@@ -12,6 +12,11 @@
       "id": "2xx",
       "name": "2xx Success",
       "description": "The request was received, understood and accepted."
+    },
+    {
+      "id": "3xx",
+      "name": "3xx Redirection",
+      "description": "The client has to do something else, usually follow `Location`, to finish the request."
     }
   ],
   "entries": [
@@ -423,6 +428,276 @@
         "delta encoding",
         "a-im",
         "instance manipulation"
+      ]
+    },
+    {
+      "id": "300",
+      "code": 300,
+      "phrase": "Multiple Choices",
+      "category": "3xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.4.1",
+      "summary": "The resource has several representations and the client (or user) should pick one.",
+      "when": [
+        "Rare. There is no standard format for listing the choices, so browsers do not handle it automatically.",
+        "If there is a preferred choice, the server can put it in `Location`."
+      ],
+      "example": "HTTP/1.1 300 Multiple Choices\nContent-Type: application/json\nLocation: /docs/guide.en.html\n\n{\n  \"choices\": [\"/docs/guide.en.html\", \"/docs/guide.de.html\"]\n}",
+      "rest": [
+        "Usually better: pick a representation with content negotiation and return `200`, or return `406` if none fits."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_MULTIPLE_CHOICES",
+      "tags": [
+        "redirect",
+        "content negotiation",
+        "choices"
+      ]
+    },
+    {
+      "id": "301",
+      "code": 301,
+      "phrase": "Moved Permanently",
+      "category": "3xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.4.2",
+      "summary": "The resource has a new permanent URL, given in `Location`. Clients and search engines should use the new one from now on.",
+      "when": [
+        "Changed slugs, a domain move, `http` to `https`, `www` to the bare domain or the other way round.",
+        "For `GET` pages. Clients may turn a `POST` into a `GET` when following a `301`, so use `308` when the method must stay."
+      ],
+      "example": "GET /blog/old-post HTTP/1.1\nHost: example.com\n\nHTTP/1.1 301 Moved Permanently\nLocation: https://example.com/blog/new-post",
+      "rest": [
+        "Browsers cache `301` aggressively, sometimes with no expiry. Test with `302` first and switch to `301` once the target is final.",
+        "Search engines transfer ranking signals to the new URL."
+      ],
+      "laravel": [
+        "`Route::permanentRedirect('/old', '/new');` or `redirect('/new', 301)`.",
+        "HTTP client: `$response->movedPermanently()`. Tests: `$response->assertMovedPermanently()`."
+      ],
+      "laravelCode": "Route::permanentRedirect('/blog/old-post', '/blog/new-post');\n\n// or inside a controller\nreturn redirect()->route('posts.show', $post, 301);",
+      "symfony": "HTTP_MOVED_PERMANENTLY",
+      "tags": [
+        "redirect",
+        "permanent",
+        "seo",
+        "location header",
+        "https",
+        "moved"
+      ]
+    },
+    {
+      "id": "302",
+      "code": 302,
+      "phrase": "Found",
+      "category": "3xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.4.3",
+      "summary": "Temporary redirect to the URL in `Location`. Keep using the original URL for future requests.",
+      "when": [
+        "Redirecting after login, to a login page, or back to a form.",
+        "Clients usually follow it with a `GET`, even after a `POST`. If the method must not change, use `307`; to say \"now GET this\" explicitly, use `303`."
+      ],
+      "example": "POST /login HTTP/1.1\nHost: example.com\nContent-Type: application/x-www-form-urlencoded\n\nemail=ayesha%40example.com&password=...\n\nHTTP/1.1 302 Found\nLocation: https://example.com/dashboard\nSet-Cookie: session=...; HttpOnly; Secure; SameSite=Lax",
+      "rest": [
+        "APIs should not redirect to HTML login pages. Return `401` for JSON clients."
+      ],
+      "laravel": [
+        "The default for `redirect()`, `back()`, `to_route()`, `redirect()->route()` and `Route::redirect()`.",
+        "Web form validation failures and unauthenticated web requests are answered with a `302` (back to the form, or to the login page).",
+        "Inertia changes a `302` after `PUT`, `PATCH` or `DELETE` into a `303`, so the browser follows it with `GET`.",
+        "Tests: `$response->assertRedirect('/dashboard')` or `assertFound()`."
+      ],
+      "symfony": "HTTP_FOUND",
+      "tags": [
+        "redirect",
+        "temporary",
+        "login",
+        "back",
+        "location header"
+      ]
+    },
+    {
+      "id": "303",
+      "code": 303,
+      "phrase": "See Other",
+      "category": "3xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.4.4",
+      "summary": "Go and `GET` the result at the URL in `Location`. The method always becomes `GET`.",
+      "when": [
+        "Post/Redirect/Get: after a form `POST` (or `PUT`/`DELETE`), send the browser to a page that shows the result, so a refresh does not resubmit.",
+        "After starting an async job, pointing to the status resource."
+      ],
+      "example": "POST /orders HTTP/1.1\nHost: shop.example.com\n\nHTTP/1.1 303 See Other\nLocation: /orders/1001",
+      "rest": [
+        "The cleanest redirect after a write in a browser app. APIs usually return `201` with the resource instead of redirecting."
+      ],
+      "laravel": [
+        "`return redirect()->route('orders.show', $order, 303);`",
+        "Inertia rewrites a `302` after `PUT`, `PATCH` or `DELETE` to `303` for you."
+      ],
+      "symfony": "HTTP_SEE_OTHER",
+      "tags": [
+        "redirect",
+        "post redirect get",
+        "prg",
+        "form",
+        "inertia"
+      ]
+    },
+    {
+      "id": "304",
+      "code": 304,
+      "phrase": "Not Modified",
+      "category": "3xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.4.5",
+      "summary": "The cached copy is still valid. Sent instead of `200` to a conditional request, with no body.",
+      "when": [
+        "The client sent `If-None-Match` (ETag) or `If-Modified-Since` and the resource has not changed.",
+        "Saves bandwidth: the client reuses what it already has."
+      ],
+      "example": "GET /api/products HTTP/1.1\nHost: api.example.com\nIf-None-Match: \"9f2c1a\"\n\nHTTP/1.1 304 Not Modified\nETag: \"9f2c1a\"\nCache-Control: private, max-age=0, must-revalidate",
+      "rest": [
+        "Send the same `ETag`, `Cache-Control` and `Vary` headers a `200` would have.",
+        "Comparing ETags still means building the response, so it saves bandwidth more than server time unless you compute the ETag cheaply."
+      ],
+      "laravel": [
+        "The `cache.headers` middleware with the `etag` option hashes the response and answers `304` when `If-None-Match` matches: `->middleware('cache.headers:public;max_age=3600;etag')`.",
+        "HTTP client: `$response->notModified()`. Tests: `$response->assertNotModified()`."
+      ],
+      "symfony": "HTTP_NOT_MODIFIED",
+      "tags": [
+        "cache",
+        "etag",
+        "if-none-match",
+        "if-modified-since",
+        "conditional request",
+        "caching"
+      ]
+    },
+    {
+      "id": "305",
+      "code": 305,
+      "phrase": "Use Proxy",
+      "category": "3xx",
+      "status": "deprecated",
+      "spec": "RFC 9110",
+      "section": "15.4.6",
+      "summary": "Used to tell the client to repeat the request through a proxy. Deprecated because it let a server choose a client's proxy.",
+      "when": [
+        "Never. Browsers ignore it for security reasons."
+      ],
+      "example": "HTTP/1.1 305 Use Proxy\nLocation: http://proxy.example.net:8080/",
+      "rest": [
+        "Do not send it."
+      ],
+      "laravel": [
+        "Not used by Laravel."
+      ],
+      "symfony": "HTTP_USE_PROXY",
+      "tags": [
+        "proxy",
+        "deprecated",
+        "redirect"
+      ]
+    },
+    {
+      "id": "306",
+      "code": 306,
+      "phrase": "(Unused)",
+      "category": "3xx",
+      "status": "unused",
+      "spec": "RFC 9110",
+      "section": "15.4.7",
+      "aka": [
+        "Switch Proxy"
+      ],
+      "summary": "Reserved. It was \"Switch Proxy\" in an early draft and is no longer used.",
+      "when": [
+        "Never. The number stays reserved so it is not reassigned."
+      ],
+      "example": "(no example: the code is reserved and must not be sent)",
+      "exampleLang": "text",
+      "rest": [
+        "Do not send it."
+      ],
+      "laravel": [
+        "Not used by Laravel. Symfony names the constant `HTTP_RESERVED`."
+      ],
+      "symfony": "HTTP_RESERVED",
+      "tags": [
+        "reserved",
+        "switch proxy",
+        "unused"
+      ]
+    },
+    {
+      "id": "307",
+      "code": 307,
+      "phrase": "Temporary Redirect",
+      "category": "3xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.4.8",
+      "summary": "Temporary redirect where the client must repeat the same method and body at the new URL.",
+      "when": [
+        "Temporarily moving an endpoint that receives `POST`, `PUT` or `DELETE`, for example during maintenance or a migration.",
+        "Any time a `302` would be right but the method must not turn into `GET`."
+      ],
+      "example": "POST /api/payments HTTP/1.1\nHost: api.example.com\n\nHTTP/1.1 307 Temporary Redirect\nLocation: https://api-eu.example.com/api/payments",
+      "rest": [
+        "Chrome's DevTools shows \"307 Internal Redirect\" when HSTS upgrades `http` to `https`. That one comes from the browser, not your server."
+      ],
+      "laravel": [
+        "`Route::redirect('/api/payments', 'https://api-eu.example.com/api/payments', 307);` or `redirect()->to($url, 307)`.",
+        "Tests: `$response->assertTemporaryRedirect()`."
+      ],
+      "symfony": "HTTP_TEMPORARY_REDIRECT",
+      "tags": [
+        "redirect",
+        "temporary",
+        "preserve method",
+        "hsts",
+        "internal redirect"
+      ]
+    },
+    {
+      "id": "308",
+      "code": 308,
+      "phrase": "Permanent Redirect",
+      "category": "3xx",
+      "status": "standard",
+      "spec": "RFC 9110",
+      "section": "15.4.9",
+      "summary": "Permanent redirect where the client must repeat the same method and body at the new URL.",
+      "when": [
+        "An API endpoint moved for good and clients send `POST`, `PUT` or `DELETE` to it.",
+        "The method-preserving version of `301`. Search engines treat it like a `301`."
+      ],
+      "example": "PUT /v1/users/7 HTTP/1.1\nHost: api.example.com\n\nHTTP/1.1 308 Permanent Redirect\nLocation: https://api.example.com/v2/users/7",
+      "rest": [
+        "Many API clients do not follow redirects for non-GET requests by default, so redirecting is a migration aid, not a substitute for telling clients the new URL."
+      ],
+      "laravel": [
+        "`Route::redirect('/v1/users/{id}', '/v2/users/{id}', 308);`",
+        "Tests: `$response->assertPermanentRedirect()`."
+      ],
+      "symfony": "HTTP_PERMANENTLY_REDIRECT",
+      "tags": [
+        "redirect",
+        "permanent",
+        "preserve method",
+        "api versioning",
+        "moved"
       ]
     }
   ]
