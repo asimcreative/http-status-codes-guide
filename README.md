@@ -1,5 +1,7 @@
 # HTTP Status Codes Guide
 
+[![CI](https://github.com/asimcreative/http-status-codes-guide/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/http-status-codes-guide/actions/workflows/ci.yml)
+
 73 HTTP status codes: the 63 registered with IANA from 100 to 511 (all except the temporary 104), each with what it means, when to use it, an example response, advice for REST APIs and notes for Laravel and PHP. Common unofficial codes you meet in logs and error pages (Laravel's 419, nginx's 444 and 499, Cloudflare's 520 to 526) make up the other 10 and are clearly marked. Instant search, works offline, no tracking.
 
 **Live demo: https://asimcreative.github.io/http-status-codes-guide/**
