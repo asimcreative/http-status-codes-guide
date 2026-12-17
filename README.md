@@ -1,14 +1,18 @@
-# HTTP Status Codes Guide
+# HTTP Status Codes Guide: meaning, examples, REST and Laravel notes
+
+HTTP Status Codes Guide is a free, open-source reference for web and API developers that explains which HTTP status code to send: 73 codes, each with what it means, when to use it, an example response, advice for REST APIs and notes for Laravel and PHP. It is built by [Muhammad Asim Saleem](https://www.asimsaleem.dev).
+
+**Live demo: https://asimcreative.github.io/http-status-codes-guide/** · Run it locally: `git clone https://github.com/asimcreative/http-status-codes-guide.git && cd http-status-codes-guide && npm start`
 
 [![CI](https://github.com/asimcreative/http-status-codes-guide/actions/workflows/ci.yml/badge.svg)](https://github.com/asimcreative/http-status-codes-guide/actions/workflows/ci.yml)
 
-73 HTTP status codes: the 63 registered with IANA from 100 to 511 (all except the temporary 104), each with what it means, when to use it, an example response, advice for REST APIs and notes for Laravel and PHP. Common unofficial codes you meet in logs and error pages (Laravel's 419, nginx's 444 and 499, Cloudflare's 520 to 526) make up the other 10 and are clearly marked. Instant search, works offline, no tracking.
+![HTTP Status Codes Guide: search box, category filters and status code cards with examples](docs/screenshot.png)
 
-**Live demo: https://asimcreative.github.io/http-status-codes-guide/**
+The 73 codes are the 63 registered with IANA from 100 to 511 (all except the temporary 104) plus common unofficial codes you meet in logs and error pages (Laravel's 419, nginx's 444 and 499, Cloudflare's 520 to 526), which are clearly marked. Instant search, works offline, no tracking.
 
 Prefer plain text? The whole guide, with a one-line quick reference table, is also in [CHEATSHEET.md](CHEATSHEET.md).
 
-## Why this one
+## Features
 
 - **Answers "which code should I send?"** Each card says when to use the code and when a neighbour fits better: `401` vs `403`, `400` vs `422`, `301` vs `308`, `502` vs `504`.
 - **Real examples.** Every card has a raw HTTP exchange with the headers that matter (`Location`, `Retry-After`, `Allow`, `WWW-Authenticate`, `Content-Range`, `ETag`).
@@ -29,6 +33,28 @@ Prefer plain text? The whole guide, with a one-line quick reference table, is al
 | Unofficial codes | 419 (Laravel), 444 and 499 (nginx), 520 to 526 (Cloudflare) |
 
 That is every code in the [IANA HTTP Status Code Registry](https://www.iana.org/assignments/http-status-codes/) except `104 Upload Resumption Supported`, which was only a temporary registration while the resumable uploads draft is in progress.
+
+## FAQ
+
+### What is the difference between 401 and 403?
+
+`401 Unauthorized` means the request has no valid credentials: log in or send a valid token and try again. `403 Forbidden` means the server knows who you are and still refuses, so logging in again will not help.
+
+### Should an API return 400 or 422 for validation errors?
+
+Return `422` when the request is well-formed but the data fails validation, such as a missing field or a bad email. Return `400` when the body cannot even be parsed, such as malformed JSON.
+
+### What is the 419 status code in Laravel?
+
+`419` is Laravel's own, unofficial code for a failed CSRF check: the form's token is missing or no longer matches the session. Browser requests see Laravel's "Page Expired" error page.
+
+### Which status codes does the guide cover?
+
+All 63 codes in the IANA registry from 100 to 511 except the temporary `104`, plus 10 common unofficial codes: `419` (Laravel), `444` and `499` (nginx) and `520` to `526` (Cloudflare).
+
+### Is it free, and does it work offline?
+
+Yes. The code is MIT licensed and the content is CC BY 4.0. After the first visit a service worker keeps a copy of the page and data, so it also works offline. There is no tracking and nothing loads from a CDN.
 
 ## Run locally
 
@@ -62,6 +88,7 @@ CHEATSHEET.md         Markdown version, built from the JSON
 scripts/              local server and Markdown builder
 tests/                node:test suites
 sw.js                 offline cache for repeat visits
+docs/screenshot.png   preview image for the README and social cards
 ```
 
 ## Contributing

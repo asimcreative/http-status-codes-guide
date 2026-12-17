@@ -13,7 +13,9 @@
   <meta property="og:title" content="HTTP Status Codes Guide: meaning, examples, REST and Laravel">
   <meta property="og:description" content="Which status code should my API return? 73 HTTP status codes with examples, REST advice and Laravel exception mappings.">
   <meta property="og:url" content="https://asimcreative.github.io/http-status-codes-guide/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://asimcreative.github.io/http-status-codes-guide/docs/screenshot.png">
+  <meta property="og:image:alt" content="HTTP Status Codes Guide with search, category filters and status code cards">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="HTTP Status Codes Guide">
   <meta name="twitter:description" content="73 HTTP status codes with examples, REST advice and Laravel notes. Instant search, works offline.">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -26,7 +28,48 @@
     "url": "https://asimcreative.github.io/http-status-codes-guide/",
     "inLanguage": "en",
     "license": "https://creativecommons.org/licenses/by/4.0/",
-    "author": { "@type": "Person", "name": "Muhammad Asim Saleem", "url": "https://www.asimsaleem.dev" }
+    "isAccessibleForFree": true,
+    "image": "https://asimcreative.github.io/http-status-codes-guide/docs/screenshot.png",
+    "about": ["HTTP status codes", "REST API design", "Laravel"],
+    "author": {
+      "@type": "Person",
+      "name": "Muhammad Asim Saleem",
+      "url": "https://www.asimsaleem.dev",
+      "sameAs": ["https://github.com/asimcreative", "https://www.linkedin.com/in/asimcreative"]
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "What is the difference between 401 and 403?",
+        "acceptedAnswer": { "@type": "Answer", "text": "401 Unauthorized means the request has no valid credentials: log in or send a valid token and try again. 403 Forbidden means the server knows who you are and still refuses, so logging in again will not help." }
+      },
+      {
+        "@type": "Question",
+        "name": "Should an API return 400 or 422 for validation errors?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Return 422 when the request is well-formed but the data fails validation, such as a missing field or a bad email. Return 400 when the body cannot even be parsed, such as malformed JSON." }
+      },
+      {
+        "@type": "Question",
+        "name": "What is the 419 status code in Laravel?",
+        "acceptedAnswer": { "@type": "Answer", "text": "419 is Laravel's own, unofficial code for a failed CSRF check: the form's token is missing or no longer matches the session. Browser requests see Laravel's Page Expired error page." }
+      },
+      {
+        "@type": "Question",
+        "name": "Which status codes does this guide cover?",
+        "acceptedAnswer": { "@type": "Answer", "text": "All 63 status codes in the IANA registry from 100 to 511 except the temporary 104, plus 10 common unofficial codes: 419 from Laravel, 444 and 499 from nginx, and 520 to 526 from Cloudflare." }
+      },
+      {
+        "@type": "Question",
+        "name": "Is the guide free, and does it work offline?",
+        "acceptedAnswer": { "@type": "Answer", "text": "Yes. It is free and open source, with the code under the MIT license and the content under CC BY 4.0. After the first visit a service worker keeps a copy, so the page also works offline." }
+      }
+    ]
   }
   </script>
   <script>
@@ -88,6 +131,36 @@
           <a href="https://github.com/asimcreative/http-status-codes-guide/blob/main/CHEATSHEET.md">plain Markdown</a>.</p>
       </noscript>
     </div>
+
+    <section class="wrap about" aria-labelledby="about-title">
+      <div class="about-intro">
+        <h2 id="about-title">About this guide</h2>
+        <p>HTTP Status Codes Guide is a free, open-source reference for web and API developers that explains every IANA-registered HTTP status code from 100 to 511, with when to use it, an example response, REST API advice and Laravel notes. It is built by <a href="https://www.asimsaleem.dev">Muhammad Asim Saleem</a>, and the whole guide is also available as <a href="https://github.com/asimcreative/http-status-codes-guide/blob/main/CHEATSHEET.md">plain Markdown</a>.</p>
+      </div>
+      <h2 class="faq-title">Frequently asked questions</h2>
+      <div class="faq">
+        <div class="faq-item">
+          <h3>What is the difference between 401 and 403?</h3>
+          <p>401 Unauthorized means the request has no valid credentials: log in or send a valid token and try again. 403 Forbidden means the server knows who you are and still refuses, so logging in again will not help.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Should an API return 400 or 422 for validation errors?</h3>
+          <p>Return 422 when the request is well-formed but the data fails validation, such as a missing field or a bad email. Return 400 when the body cannot even be parsed, such as malformed JSON.</p>
+        </div>
+        <div class="faq-item">
+          <h3>What is the 419 status code in Laravel?</h3>
+          <p>419 is Laravel's own, unofficial code for a failed CSRF check: the form's token is missing or no longer matches the session. Browser requests see Laravel's Page Expired error page.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Which status codes does this guide cover?</h3>
+          <p>All 63 status codes in the IANA registry from 100 to 511 except the temporary 104, plus 10 common unofficial codes: 419 from Laravel, 444 and 499 from nginx, and 520 to 526 from Cloudflare.</p>
+        </div>
+        <div class="faq-item">
+          <h3>Is the guide free, and does it work offline?</h3>
+          <p>Yes. It is free and open source, with the code under the MIT license and the content under CC BY 4.0. After the first visit a service worker keeps a copy, so the page also works offline.</p>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
