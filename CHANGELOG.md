@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- Test: the examples for 101, 206, 301, 302, 303, 307, 308, 401, 405, 407, 416 and 426 must show the response header RFC 9110 requires or expects with that status (`Upgrade`, `Content-Range`, `Location`, `WWW-Authenticate`, `Allow`, `Proxy-Authenticate`), so an edit to the data cannot quietly teach an incomplete response.
+
 ## 1.0.1 - 2026-12-16
 
 ### Fixed

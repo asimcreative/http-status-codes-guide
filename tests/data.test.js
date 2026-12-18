@@ -122,6 +122,35 @@ test('HTTP examples use the right status line', () => {
   }
 });
 
+// Response headers RFC 9110 requires (MUST) or expects (SHOULD) with these
+// codes. The examples teach the status, so they should show the header too.
+const REQUIRED_HEADERS = {
+  101: 'Upgrade',
+  206: 'Content-Range',
+  301: 'Location',
+  302: 'Location',
+  303: 'Location',
+  307: 'Location',
+  308: 'Location',
+  401: 'WWW-Authenticate',
+  405: 'Allow',
+  407: 'Proxy-Authenticate',
+  416: 'Content-Range',
+  426: 'Upgrade',
+};
+
+test('examples include the headers the spec requires for their status', () => {
+  for (const [code, header] of Object.entries(REQUIRED_HEADERS)) {
+    const e = data.entries.find((entry) => entry.code === Number(code));
+    assert.ok(e, `no entry for ${code}`);
+    const start = e.example.search(new RegExp(`^HTTP/[\\d.]+ ${code}\\b`, 'm'));
+    assert.ok(start !== -1, `${code}: example has no ${code} status line`);
+    // The response head ends at the first blank line after the status line.
+    const head = e.example.slice(start).split('\n\n')[0];
+    assert.match(head, new RegExp(`^${header}:`, 'mi'), `${code}: example response has no ${header} header`);
+  }
+});
+
 test('text is tidy: no tabs, trailing spaces or blank edges', () => {
   for (const e of data.entries) {
     for (const key of ['example', 'laravelCode', 'summary']) {
