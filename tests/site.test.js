@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { createContext, runInContext } from 'node:vm';
 import { root, readText } from './helpers.js';
 import { DATA_URL } from '../js/entry.js';
 
@@ -49,4 +50,26 @@ test('the service worker caches every file the page needs', () => {
   for (const file of ['index.html', 'css/styles.css', 'js/app.js', 'js/search.js', 'js/highlight.js', 'js/entry.js', DATA_URL]) {
     assert.ok(assets.includes(file), `sw.js does not cache ${file}`);
   }
+});
+
+test('activating the service worker leaves the caches of other projects alone', async () => {
+  const names = ['http-status-codes-guide-v0', 'http-status-codes-guide-v1', 'another-project-v3'];
+  const handlers = {};
+  const deleted = [];
+  const caches = {
+    keys: async () => names,
+    delete: async (name) => deleted.push(name),
+  };
+  const self = {
+    location: { origin: 'https://asimcreative.github.io' },
+    clients: { claim() {} },
+    skipWaiting() {},
+    addEventListener: (type, handler) => (handlers[type] = handler),
+  };
+  runInContext(readText('sw.js'), createContext({ self, caches, URL, fetch }));
+
+  let done;
+  handlers.activate({ waitUntil: (promise) => (done = promise) });
+  await done;
+  assert.deepEqual(deleted, ['http-status-codes-guide-v0']);
 });
