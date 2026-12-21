@@ -1,6 +1,6 @@
 {
   "name": "http-status-codes-guide",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Searchable guide to 73 HTTP status codes (the IANA-registered 100 to 511 plus common unofficial ones): meaning, when to use it, example responses, REST API advice and Laravel exception mappings.",
   "type": "module",
   "private": true,
