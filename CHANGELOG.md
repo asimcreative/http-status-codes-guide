@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - The offline service worker deleted every cache on the origin when it activated, including the offline copies of other projects on the same `github.io` host. It now removes only old caches of this guide.
+- 419: Laravel 13 replaced `validateCsrfTokens()` with `preventRequestForgery()` and skips the token check when the browser sends `Sec-Fetch-Site: same-origin`. The card described only the older behaviour. Checked against the Laravel 13.48 source.
+- 524: Cloudflare's default timeout is 125 seconds, not 100.
 
 ## 1.0.1 - 2026-12-16
 

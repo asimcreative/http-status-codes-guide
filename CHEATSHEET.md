@@ -82,7 +82,7 @@ Sources: IANA HTTP Status Code Registry and RFC 9110. Laravel notes checked agai
 | [521](#521) | Web Server Is Down (unofficial) | Cloudflare-only: the origin refused the connection. |
 | [522](#522) | Connection Timed Out (unofficial) | Cloudflare-only: Cloudflare could not establish a TCP connection to the origin in time. |
 | [523](#523) | Origin Is Unreachable (unofficial) | Cloudflare-only: Cloudflare cannot reach the origin at all, usually a DNS or routing problem. |
-| [524](#524) | A Timeout Occurred (unofficial) | Cloudflare-only: the connection to the origin worked, but no HTTP response arrived within Cloudflare's timeout (100 seconds by default). |
+| [524](#524) | A Timeout Occurred (unofficial) | Cloudflare-only: the connection to the origin worked, but no HTTP response arrived within Cloudflare's timeout (125 seconds by default). |
 | [525](#525) | SSL Handshake Failed (unofficial) | Cloudflare-only: the TLS handshake between Cloudflare and the origin failed. |
 | [526](#526) | Invalid SSL Certificate (unofficial) | Cloudflare-only: with SSL mode Full (strict), the origin's certificate is not valid: expired, self-signed or for another hostname. |
 
@@ -2386,7 +2386,7 @@ Laravel's code for a failed CSRF check: the form's token is missing or no longer
 **When to use**
 
 - The session expired (default `SESSION_LIFETIME` is 120 minutes) and the user submits an old form.
-- A form without `@csrf`, a JavaScript request without the `X-CSRF-TOKEN` or `X-XSRF-TOKEN` header, or a session cookie that is not sent (wrong domain, `Secure` cookie over `http`).
+- The request does not come from a page on the same origin (or arrives over plain `http`) and has no valid token: a form without `@csrf`, a JavaScript request without the `X-CSRF-TOKEN` or `X-XSRF-TOKEN` header, or a session cookie that is not sent (wrong domain, `Secure` cookie over `http`).
 
 ```http
 POST /profile HTTP/1.1
@@ -2410,7 +2410,8 @@ Content-Type: application/json
 **Laravel and PHP**
 
 - `TokenMismatchException` is turned into a `419` HTTP exception with "CSRF token mismatch.". Browser requests get the "Page Expired" error page Laravel ships.
-- Exclude incoming webhooks from CSRF checks in `bootstrap/app.php`: `$middleware->validateCsrfTokens(except: ['stripe/*']);`
+- Since Laravel 13 the middleware (`PreventRequestForgery`) first looks at the `Sec-Fetch-Site` header. When it says `same-origin`, the token is not checked, so an expired form no longer gives `419` in a current browser over HTTPS. Laravel 12 and older always check the token.
+- Exclude incoming webhooks from CSRF checks in `bootstrap/app.php`: `$middleware->preventRequestForgery(except: ['stripe/*']);` (`validateCsrfTokens()` in Laravel 11 and 12, deprecated since 13).
 - SPAs using Sanctum cookie auth must call `GET /sanctum/csrf-cookie` first so the `XSRF-TOKEN` cookie exists.
 
 ```blade
@@ -2604,7 +2605,7 @@ content-type: text/html
 
 **Unofficial.** Not in the IANA registry.
 
-Cloudflare-only: the connection to the origin worked, but no HTTP response arrived within Cloudflare's timeout (100 seconds by default).
+Cloudflare-only: the connection to the origin worked, but no HTTP response arrived within Cloudflare's timeout (125 seconds by default).
 
 **When to use**
 
