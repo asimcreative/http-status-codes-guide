@@ -63,14 +63,14 @@ Requires Node.js 22+.
 ```bash
 git clone https://github.com/asimcreative/http-status-codes-guide.git
 cd http-status-codes-guide
-npm start          # http://localhost:8080
+npm start          # http://127.0.0.1:8080
 ```
 
 Browsers block ES modules and `fetch()` on `file://` URLs, so open the page through `npm start` (or any static server, e.g. `php -S localhost:8080`) rather than double-clicking `index.html`.
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Serve the site locally with a tiny zero-dependency Node server (`PORT` to change the port) |
+| `npm start` | Serve the site locally with a tiny zero-dependency Node server (`PORT` to change the port; it listens on `127.0.0.1` only, `HOST=0.0.0.0` opens it to your network) |
 | `npm test` | Check the data shape, unique ids, coverage of the IANA registry, search and highlighter, and that `CHEATSHEET.md` is in sync |
 | `npm run build` | Regenerate `CHEATSHEET.md` from `data/http.json` |
 
